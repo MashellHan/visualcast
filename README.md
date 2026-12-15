@@ -6,8 +6,8 @@
 
 *Audio-Synced Interactive Courseware Podcast Studio — Zero MP4 Rendering, Pure Static Web + RSS*
 
-[![Live Demo](https://img.shields.io/badge/Live%20Demo-mxhan.com%2Fpodcast-f97316?style=for-the-badge&logo=cloudflare&logoColor=white)](https://mxhan.com/podcast/)
-[![RSS Feed](https://img.shields.io/badge/RSS-2.0%20Podcast-0284c7?style=for-the-badge&logo=rss&logoColor=white)](https://mxhan.com/podcast/feed.xml)
+[![Live Demo](https://img.shields.io/badge/Live%20Demo-mxhan.com%2Fvisualcast-f97316?style=for-the-badge&logo=cloudflare&logoColor=white)](https://mxhan.com/visualcast/)
+[![RSS Feed](https://img.shields.io/badge/RSS-2.0%20Podcast-0284c7?style=for-the-badge&logo=rss&logoColor=white)](https://mxhan.com/visualcast/feed.xml)
 [![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-3776ab?style=for-the-badge&logo=python&logoColor=white)](pyproject.toml)
 [![Zero Video Render](https://img.shields.io/badge/Render-SVG%2FHTML%20Real--Time-10b981?style=for-the-badge)](#-%E4%BB%80%E4%B9%88%E6%98%AF-visualcast)
 
@@ -127,4 +127,4 @@ python3 -m venv .venv && .venv/bin/pip install -e .
   --work-dir output/work
 ```
 
-> 在线体验：[**https://mxhan.com/podcast/**](https://mxhan.com/podcast/)
+> 在线体验：[**https://mxhan.com/visualcast/**](https://mxhan.com/visualcast/)

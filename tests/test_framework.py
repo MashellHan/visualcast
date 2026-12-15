@@ -180,7 +180,7 @@ class PodcastFrameworkTests(unittest.TestCase):
                     "subtitle": "副标题",
                     "theme": "markets-gold",
                     "language": "zh-CN",
-                    "siteBaseUrl": "https://mxhan.com/podcast",
+                    "siteBaseUrl": "https://mxhan.com/visualcast",
                 },
                 "editorialReport": {"candidateCount": 3, "selectedCount": 1},
                 "audioMetrics": {"totalDurationSec": 120.0, "integratedLufs": "-16.0"},
@@ -242,7 +242,7 @@ class PodcastFrameworkTests(unittest.TestCase):
                 "mode": "audio-only",
                 "title": "测试期次",
                 "summary": "测试摘要",
-                "show": {"title": "MXHan AI 日播", "subtitle": "副标题", "language": "zh-CN", "siteBaseUrl": "https://mxhan.com/podcast"},
+                "show": {"title": "MXHan AI 日播", "subtitle": "副标题", "language": "zh-CN", "siteBaseUrl": "https://mxhan.com/visualcast"},
                 "editorialReport": {"candidateCount": 30, "selectedCount": 1},
                 "audioMetrics": {"totalDurationSec": 620.0, "integratedLufs": "-16.0"},
                 "fullAudio": {"src": "./media/full.mp3", "durationSec": 620.0, "bytes": 123456},
@@ -256,7 +256,7 @@ class PodcastFrameworkTests(unittest.TestCase):
             build_root_redirect_and_rss([manifest], site_root)
             self.assertTrue((site_root / "index.html").is_file())
             rss = (site_root / "feed.xml").read_text(encoding="utf-8")
-            self.assertIn("<enclosure url=\"https://mxhan.com/podcast/20261210/media/full.mp3\"", rss)
+            self.assertIn("<enclosure url=\"https://mxhan.com/visualcast/20261210/media/full.mp3\"", rss)
 
     def test_storyboard_validation_and_cue_resolution(self) -> None:
         sb = {

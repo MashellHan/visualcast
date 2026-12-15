@@ -2536,14 +2536,14 @@ def build_episode_page(
 
 
 def build_root_redirect_and_rss(episodes: list[dict[str, Any]], site_root: Path) -> None:
-    """Write /podcast/index.html (latest redirect) and /podcast/feed.xml (RSS 2.0)."""
+    """Write /visualcast/index.html (latest redirect) and /visualcast/feed.xml (RSS 2.0)."""
     site_root.mkdir(parents=True, exist_ok=True)
     episodes_sorted = sorted(episodes, key=lambda e: e["date"], reverse=True)
     latest = episodes_sorted[0]
     latest_slug = latest["date"].replace("-", "")
     show_title = latest.get("show", {}).get("title") or latest.get("title", "MXHan 播客")
     show_subtitle = latest.get("show", {}).get("subtitle") or latest.get("summary", "")
-    base_url = (latest.get("show", {}).get("siteBaseUrl") or latest.get("siteBaseUrl") or "https://mxhan.com/podcast").rstrip("/")
+    base_url = (latest.get("show", {}).get("siteBaseUrl") or latest.get("siteBaseUrl") or "https://mxhan.com/visualcast").rstrip("/")
 
     redirect_html = f"""<!doctype html>
 <html lang="zh-CN">
