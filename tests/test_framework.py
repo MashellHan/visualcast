@@ -258,6 +258,42 @@ class PodcastFrameworkTests(unittest.TestCase):
             rss = (site_root / "feed.xml").read_text(encoding="utf-8")
             self.assertIn("<enclosure url=\"https://mxhan.com/visualcast/20261210/media/full.mp3\"", rss)
 
+    def test_site_normalizes_string_available_dates_and_discovers_peers(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            site_root = Path(tmp)
+            ep1 = site_root / "20261210"
+            ep2 = site_root / "20261215"
+            ep1.mkdir(parents=True)
+            ep2.mkdir(parents=True)
+            (ep1 / "bundle.json").write_text(
+                json.dumps({"date": "2026-12-10", "programs": [{}, {}, {}]}),
+                encoding="utf-8",
+            )
+            manifest = {
+                "schemaVersion": 4,
+                "date": "2026-12-15",
+                "title": "MXHan 每日播客",
+                "summary": "测试日历归一化",
+                "siteBaseUrl": "https://mxhan.com/visualcast",
+                "programs": [{"id": "p1", "title": "X 日报", "segments": []}],
+                "availableDates": ["2026-12-15", "2026-12-10"],
+            }
+            page = build_episode_page(manifest, ep2)
+            html = page.read_text(encoding="utf-8")
+            start = html.index('<script id="episode-data" type="application/json">') + len(
+                '<script id="episode-data" type="application/json">'
+            )
+            end = html.index("</script>", start)
+            embedded = json.loads(html[start:end].replace("<\\/", "</"))
+            self.assertEqual(
+                embedded["availableDates"],
+                [
+                    {"date": "2026-12-15", "url": "../20261215/", "programsCount": 1},
+                    {"date": "2026-12-10", "url": "../20261210/", "programsCount": 3},
+                ],
+            )
+            self.assertIn("typeof item === 'string'", html)
+
     def test_storyboard_validation_and_cue_resolution(self) -> None:
         sb = {
             "scenes": [

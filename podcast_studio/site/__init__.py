@@ -1668,8 +1668,33 @@ PLAYER_HTML_TEMPLATE = """<!doctype html>
       const rawDates = Array.isArray(bundle.availableDates) && bundle.availableDates.length
         ? bundle.availableDates
         : (curDateStr ? [{ date: curDateStr, url: './' }] : []);
-      const sortedDates = [...rawDates]
-        .filter((d) => d && d.date)
+      const normalizedDates = rawDates
+        .map((item) => {
+          if (typeof item === 'string') {
+            const dt = item.trim();
+            if (!dt) return null;
+            return { date: dt, url: `../${dt.replace(/-/g, '')}/` };
+          }
+          if (item && typeof item === 'object' && item.date) {
+            const dt = String(item.date).trim();
+            if (!dt) return null;
+            return {
+              ...item,
+              date: dt,
+              url: item.url || `../${dt.replace(/-/g, '')}/`,
+            };
+          }
+          return null;
+        })
+        .filter(Boolean);
+      const dedupedDateMap = new Map();
+      for (const item of normalizedDates) {
+        if (!dedupedDateMap.has(item.date)) dedupedDateMap.set(item.date, item);
+      }
+      if (curDateStr && !dedupedDateMap.has(curDateStr)) {
+        dedupedDateMap.set(curDateStr, { date: curDateStr, url: './' });
+      }
+      const sortedDates = [...dedupedDateMap.values()]
         .sort((a, b) => String(b.date).localeCompare(String(a.date)));
       const dateMap = new Map(sortedDates.map((d) => [d.date, d]));
       const curDateIdx = sortedDates.findIndex((d) => d.date === curDateStr);
@@ -2509,6 +2534,39 @@ def _discover_available_dates(site_root: Path, current_manifest: dict[str, Any])
     return sorted(found.values(), key=lambda x: x["date"], reverse=True)
 
 
+def _normalize_available_dates(
+    raw_dates: Any,
+    site_root: Path,
+    current_manifest: dict[str, Any],
+) -> list[dict[str, Any]]:
+    """Normalize availableDates entries (strings or objects) and merge with discovered dates."""
+    discovered = {item["date"]: item for item in _discover_available_dates(site_root, current_manifest)}
+    merged: dict[str, dict[str, Any]] = dict(discovered)
+    if isinstance(raw_dates, list):
+        for entry in raw_dates:
+            if isinstance(entry, str):
+                dt = entry.strip()
+                if not dt:
+                    continue
+                if dt not in merged:
+                    merged[dt] = {
+                        "date": dt,
+                        "url": f"../{dt.replace('-', '')}/",
+                        "programsCount": 1,
+                    }
+            elif isinstance(entry, dict) and entry.get("date"):
+                dt = str(entry["date"]).strip()
+                if not dt:
+                    continue
+                base = merged.get(dt, {})
+                merged[dt] = {
+                    "date": dt,
+                    "url": str(entry.get("url") or base.get("url") or f"../{dt.replace('-', '')}/"),
+                    "programsCount": int(entry.get("programsCount") or base.get("programsCount") or 1),
+                }
+    return sorted(merged.values(), key=lambda x: x["date"], reverse=True)
+
+
 def build_episode_page(
     episode_manifest: dict[str, Any],
     out_dir: Path,
@@ -2518,9 +2576,13 @@ def build_episode_page(
     out_dir.mkdir(parents=True, exist_ok=True)
     payload = dict(episode_manifest)
     if available_dates is not None:
-        payload["availableDates"] = available_dates
-    elif "availableDates" not in payload:
-        payload["availableDates"] = _discover_available_dates(out_dir.parent, episode_manifest)
+        payload["availableDates"] = _normalize_available_dates(available_dates, out_dir.parent, episode_manifest)
+    else:
+        payload["availableDates"] = _normalize_available_dates(
+            payload.get("availableDates"),
+            out_dir.parent,
+            episode_manifest,
+        )
     safe_json = json.dumps(payload, ensure_ascii=False).replace("</", "<\\/")
     if "programs" in payload:
         page_title = escape(f"{payload.get('date', '')} — {payload.get('title', 'MXHan 播客')}")
