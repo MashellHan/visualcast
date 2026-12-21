@@ -294,6 +294,29 @@ class PodcastFrameworkTests(unittest.TestCase):
             )
             self.assertIn("typeof item === 'string'", html)
 
+    def test_site_renders_rundown_hide_toggle_and_persistence(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            site_root = Path(tmp)
+            ep_dir = site_root / "20261221"
+            manifest = {
+                "schemaVersion": 4,
+                "date": "2026-12-21",
+                "title": "MXHan 每日播客",
+                "summary": "测试今日节目清单隐藏与展开切换",
+                "siteBaseUrl": "https://mxhan.com/visualcast",
+                "programs": [{"id": "p1", "title": "X 日报", "segments": []}],
+            }
+            page = build_episode_page(manifest, ep_dir)
+            html = page.read_text(encoding="utf-8")
+            self.assertIn('id="rundownCard"', html)
+            self.assertIn('id="rundownHideBtn"', html)
+            self.assertIn('id="rundownToggleBtn"', html)
+            self.assertIn('id="stageRundownRestoreBtn"', html)
+            self.assertIn("mxhan-podcast-rundown-hidden", html)
+            self.assertIn('html[data-rundown-hidden="1"] .workspace', html)
+            self.assertIn('html[data-rundown-hidden="1"] .rundown-card', html)
+            self.assertIn("applyRundownHidden", html)
+
     def test_storyboard_validation_and_cue_resolution(self) -> None:
         sb = {
             "scenes": [

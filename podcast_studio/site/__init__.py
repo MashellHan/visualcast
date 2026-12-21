@@ -31,6 +31,9 @@ PLAYER_HTML_TEMPLATE = """<!doctype html>
         if (saved === 'light' || saved === 'dark') {
           document.documentElement.setAttribute('data-theme', saved);
         }
+        if (localStorage.getItem('mxhan-podcast-rundown-hidden') === '1') {
+          document.documentElement.setAttribute('data-rundown-hidden', '1');
+        }
       } catch (_) {}
     })();
   </script>
@@ -404,6 +407,12 @@ PLAYER_HTML_TEMPLATE = """<!doctype html>
       cursor: pointer;
     }
     .pill:hover { border-color: var(--accent); color: var(--fg); }
+    .pill.active {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      color: var(--fg);
+    }
+    .pill svg { width: 14px; height: 14px; flex-shrink: 0; }
 
     /* Main 2-column Studio — wider right rundown (+20%) & roomier viewport */
     .workspace {
@@ -412,6 +421,17 @@ PLAYER_HTML_TEMPLATE = """<!doctype html>
       gap: 18px;
       align-items: stretch;
       height: clamp(580px, 84vh, 920px);
+      transition: grid-template-columns .24s cubic-bezier(.22, 1, .36, 1), gap .24s ease;
+    }
+    html[data-rundown-hidden="1"] .workspace {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 0;
+    }
+    html[data-rundown-hidden="1"] .rundown-card {
+      display: none;
+    }
+    html[data-rundown-hidden="1"] #sceneMount {
+      max-width: 1280px;
     }
     @media (max-width: 1080px) {
       .frame { justify-content: flex-start; min-height: auto; }
@@ -472,6 +492,12 @@ PLAYER_HTML_TEMPLATE = """<!doctype html>
     @media (max-width: 780px) {
       .chapter-title { white-space: normal; }
     }
+    .stage-top-actions {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
     .source-link {
       flex-shrink: 0;
       font-size: 12px;
@@ -483,6 +509,32 @@ PLAYER_HTML_TEMPLATE = """<!doctype html>
       border: 1px solid var(--line);
     }
     .source-link:hover { color: var(--accent); border-color: var(--accent); }
+    .stage-rundown-restore {
+      display: none;
+      appearance: none;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 11px;
+      border-radius: 999px;
+      border: 1px solid var(--accent);
+      background: var(--accent-soft);
+      color: var(--fg);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background .16s ease, border-color .16s ease, color .16s ease;
+    }
+    .stage-rundown-restore:hover {
+      background: var(--accent);
+      color: #fff;
+    }
+    html[data-theme="dark"][data-show-theme="blueprint-github"] .stage-rundown-restore:hover {
+      color: #06141a;
+    }
+    .stage-rundown-restore svg { width: 13px; height: 13px; flex-shrink: 0; }
+    html[data-rundown-hidden="1"] .stage-rundown-restore {
+      display: inline-flex;
+    }
 
     /* Visual Stage Canvas — flexes smoothly inside 80vh */
     .visual-stage {
@@ -1205,16 +1257,44 @@ PLAYER_HTML_TEMPLATE = """<!doctype html>
       min-height: 0;
     }
     .rundown-head {
-      padding: 16px 18px 13px;
+      padding: 14px 16px 12px 18px;
       border-bottom: 1px solid var(--line);
       display: flex;
-      align-items: baseline;
+      align-items: center;
       justify-content: space-between;
       gap: 10px;
       flex-shrink: 0;
     }
-    .rundown-head h2 { margin: 0; font-size: 15px; }
-    .rundown-head span { font-family: var(--mono); font-size: 12px; color: var(--muted); }
+    .rundown-head-left {
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+      min-width: 0;
+    }
+    .rundown-head h2 { margin: 0; font-size: 15px; white-space: nowrap; }
+    .rundown-head span { font-family: var(--mono); font-size: 12px; color: var(--muted); white-space: nowrap; }
+    .rundown-hide-btn {
+      appearance: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      background: var(--surface-2);
+      color: var(--muted);
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: border-color .16s ease, color .16s ease, background .16s ease;
+    }
+    .rundown-hide-btn:hover {
+      border-color: var(--accent);
+      color: var(--fg);
+      background: var(--accent-soft);
+    }
+    .rundown-hide-btn svg { width: 13px; height: 13px; flex-shrink: 0; }
     .rundown-scroll {
       flex: 1 1 0;
       min-height: 0;
@@ -1428,6 +1508,10 @@ PLAYER_HTML_TEMPLATE = """<!doctype html>
       </div>
       <div class="show-switcher" id="showSwitcher" role="tablist" aria-label="今日节目频道"></div>
       <nav class="nav-actions">
+        <button class="pill" id="rundownToggleBtn" type="button" aria-controls="rundownCard" aria-expanded="true" title="隐藏或显示今日节目清单">
+          <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="2.5" y="3.5" width="15" height="13" rx="2"/><path d="M12.5 3.5v13"/></svg>
+          <span id="rundownToggleLabel">隐藏清单</span>
+        </button>
         <button class="pill" id="themeBtn" type="button">☀ 浅色</button>
         <a class="pill" id="fullDownloadLink" download>下载本档 MP3</a>
         <a class="pill" href="../feed.xml">RSS</a>
@@ -1441,7 +1525,13 @@ PLAYER_HTML_TEMPLATE = """<!doctype html>
             <span class="show-kicker" id="showKicker"></span>
             <h1 class="chapter-title" id="segTitle"></h1>
           </div>
-          <a class="source-link" id="sourceLink" target="_blank" rel="noopener noreferrer" style="display:none">一手来源 ↗</a>
+          <div class="stage-top-actions">
+            <button class="stage-rundown-restore" id="stageRundownRestoreBtn" type="button" aria-controls="rundownCard" aria-expanded="false">
+              <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="2.5" y="3.5" width="15" height="13" rx="2"/><path d="M12.5 3.5v13"/></svg>
+              <span>显示清单</span>
+            </button>
+            <a class="source-link" id="sourceLink" target="_blank" rel="noopener noreferrer" style="display:none">一手来源 ↗</a>
+          </div>
         </div>
 
         <div class="video-stage" id="videoStage">
@@ -1478,10 +1568,16 @@ PLAYER_HTML_TEMPLATE = """<!doctype html>
         </div>
       </section>
 
-      <aside class="card rundown-card">
+      <aside class="card rundown-card" id="rundownCard" aria-label="今日节目清单">
         <div class="rundown-head">
-          <h2>今日节目清单</h2>
-          <span id="rundownSummary"></span>
+          <div class="rundown-head-left">
+            <h2>今日节目清单</h2>
+            <span id="rundownSummary"></span>
+          </div>
+          <button class="rundown-hide-btn" id="rundownHideBtn" type="button" aria-controls="rundownCard" aria-expanded="true" title="隐藏今日节目清单">
+            <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M7.5 4.5 13 10l-5.5 5.5"/></svg>
+            <span>隐藏</span>
+          </button>
         </div>
         <div class="rundown-scroll" id="rundownScroll"></div>
       </aside>
@@ -1784,6 +1880,57 @@ PLAYER_HTML_TEMPLATE = """<!doctype html>
       document.addEventListener('keydown', (e) => {
         if (e.key === 'Escape' && datePicker.classList.contains('open')) setCalOpen(false);
       });
+
+      const rundownCard = document.getElementById('rundownCard');
+      const rundownToggleBtn = document.getElementById('rundownToggleBtn');
+      const rundownToggleLabel = document.getElementById('rundownToggleLabel');
+      const rundownHideBtn = document.getElementById('rundownHideBtn');
+      const stageRundownRestoreBtn = document.getElementById('stageRundownRestoreBtn');
+      const RUNDOWN_STORAGE_KEY = 'mxhan-podcast-rundown-hidden';
+
+      function applyRundownHidden(hidden, persist = true) {
+        const isHidden = Boolean(hidden);
+        if (isHidden) {
+          document.documentElement.setAttribute('data-rundown-hidden', '1');
+        } else {
+          document.documentElement.removeAttribute('data-rundown-hidden');
+        }
+        if (rundownCard) {
+          rundownCard.setAttribute('aria-hidden', isHidden ? 'true' : 'false');
+        }
+        const expandedStr = isHidden ? 'false' : 'true';
+        if (rundownToggleBtn) {
+          rundownToggleBtn.setAttribute('aria-expanded', expandedStr);
+          rundownToggleBtn.classList.toggle('active', isHidden);
+          rundownToggleBtn.title = isHidden ? '展开今日节目清单' : '隐藏今日节目清单';
+        }
+        if (rundownToggleLabel) {
+          rundownToggleLabel.textContent = isHidden ? '显示清单' : '隐藏清单';
+        }
+        if (rundownHideBtn) {
+          rundownHideBtn.setAttribute('aria-expanded', expandedStr);
+        }
+        if (stageRundownRestoreBtn) {
+          stageRundownRestoreBtn.setAttribute('aria-expanded', expandedStr);
+        }
+        if (persist) {
+          try { localStorage.setItem(RUNDOWN_STORAGE_KEY, isHidden ? '1' : '0'); } catch (_) {}
+        }
+      }
+
+      applyRundownHidden(document.documentElement.getAttribute('data-rundown-hidden') === '1', false);
+      if (rundownToggleBtn) {
+        rundownToggleBtn.addEventListener('click', () => {
+          const curHidden = document.documentElement.getAttribute('data-rundown-hidden') === '1';
+          applyRundownHidden(!curHidden, true);
+        });
+      }
+      if (rundownHideBtn) {
+        rundownHideBtn.addEventListener('click', () => applyRundownHidden(true, true));
+      }
+      if (stageRundownRestoreBtn) {
+        stageRundownRestoreBtn.addEventListener('click', () => applyRundownHidden(false, true));
+      }
 
       function updateThemeBtn() {
         const cur = document.documentElement.getAttribute('data-theme') || 'dark';
