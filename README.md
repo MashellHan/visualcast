@@ -2,6 +2,8 @@
 
 # 🎙️ VisualCast
 
+[English](./README.en.md) | 简体中文
+
 **把每天的资讯流变成「带同步动画板书、实时字幕、全集跟读」的交互式视觉播客**
 
 *Audio-Synced Interactive Courseware Podcast Studio — Zero MP4 Rendering, Pure Static Web + RSS*
